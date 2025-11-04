@@ -1,0 +1,50 @@
+
+services:
+  # -----------------------------------------------
+  # Service 1: OLTP Database (Standard PostgreSQL)
+  # -----------------------------------------------
+  oltp-db:
+    image: postgres:16
+    container_name: oltp_postgres
+    environment:
+      POSTGRES_USER: oltp_user
+      POSTGRES_PASSWORD: ${OLTP_PASSWORD} # taken from .env file
+      POSTGRES_DB: oltp_database
+    ports:
+      - "5432:5432"
+    volumes:
+      - oltp-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oltp_user -d oltp_database"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # -----------------------------------------------
+  # Service 2: OLAP Database (TimescaleDB)
+  # -----------------------------------------------
+  olap-db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: olap_timescale
+    environment:
+      POSTGRES_USER: olap_user
+      POSTGRES_PASSWORD: ${OLAP_PASSWORD} # taken from .env file
+      POSTGRES_DB: olap_database
+    ports:
+      - "5433:5432"
+    volumes:
+      - olap-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U olap_user -d olap_database"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+# -----------------------------------------------
+# Named Volumes for Data Persistence
+# -----------------------------------------------
+volumes:
+  oltp-data:
+  olap-data:
